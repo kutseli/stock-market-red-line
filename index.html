@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Market Red Line — Piyasa Sinyal Radar</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0a0a0f;
+  --bg2:#12121a;
+  --bg3:#1a1a26;
+  --border:#2a2a3a;
+  --text:#e8e8f0;
+  --text2:#8888aa;
+  --text3:#5555770;
+  --green:#22c55e;
+  --red:#ef4444;
+  --yellow:#f59e0b;
+  --blue:#3b82f6;
+  --purple:#8b5cf6;
+}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;}
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.logo{font-size:18px;font-weight:700;color:#fff;display:flex;align-items:center;gap:8px;}
+.logo span{color:var(--red);}
+.lang-toggle{display:flex;gap:4px;}
+.lang-btn{padding:4px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;font-size:13px;}
+.lang-btn.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+.container{max-width:900px;margin:0 auto;padding:1.5rem;}
+.hero{text-align:center;padding:2rem 0 1.5rem;}
+.hero h1{font-size:28px;font-weight:700;margin-bottom:8px;}
+.hero p{color:var(--text2);font-size:15px;}
+.api-setup{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:1.5rem;}
+.api-row{display:flex;gap:8px;align-items:center;}
+.api-row input{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-size:14px;outline:none;}
+.api-row input:focus{border-color:var(--blue);}
+.btn{padding:10px 18px;border-radius:8px;border:none;cursor:pointer;font-size:14px;font-weight:500;}
+.btn-primary{background:var(--blue);color:#fff;}
+.btn-primary:hover{opacity:0.9;}
+.btn-primary:disabled{opacity:0.5;cursor:not-allowed;}
+.api-saved{color:var(--green);font-size:13px;margin-top:6px;display:none;}
+.search-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:1.5rem;}
+.search-row{display:flex;gap:8px;flex-wrap:wrap;}
+.search-row input{flex:1;min-width:200px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-size:14px;outline:none;}
+.search-row input:focus{border-color:var(--blue);}
+.market-select{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-size:14px;outline:none;cursor:pointer;}
+.quick-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+.quick-btn{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;font-size:12px;}
+.quick-btn:hover{border-color:var(--blue);color:var(--blue);}
+.result-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:1rem;display:none;}
+.result-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px;}
+.symbol-info{display:flex;align-items:center;gap:10px;}
+.symbol-badge{font-size:20px;font-weight:700;color:#fff;}
+.market-tag{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--bg3);color:var(--text2);border:1px solid var(--border);}
+.signal-badge{font-size:13px;font-weight:600;padding:6px 16px;border-radius:8px;}
+.signal-buy{background:rgba(34,197,94,0.15);color:var(--green);border:1px solid rgba(34,197,94,0.3);}
+.signal-sell{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.3);}
+.signal-wait{background:rgba(245,158,11,0.15);color:var(--yellow);border:1px solid rgba(245,158,11,0.3);}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:1rem;}
+.metric{background:var(--bg3);border-radius:8px;padding:10px 12px;}
+.metric-label{font-size:11px;color:var(--text2);margin-bottom:4px;}
+.metric-val{font-size:18px;font-weight:600;}
+.metric-val.green{color:var(--green);}
+.metric-val.red{color:var(--red);}
+.metric-val.yellow{color:var(--yellow);}
+.analysis-section{margin-top:1rem;}
+.section-title{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em;}
+.analysis-text{font-size:14px;line-height:1.7;color:var(--text);background:var(--bg3);border-radius:8px;padding:12px 14px;}
+.risk-bar-wrap{margin-top:1rem;}
+.risk-bar-bg{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:6px;}
+.risk-bar-fill{height:100%;border-radius:3px;transition:width .5s;}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem;}
+.filter-chip{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;font-size:12px;}
+.filter-chip.active{background:var(--purple);color:#fff;border-color:var(--purple);}
+.history{margin-top:1.5rem;}
+.history-item{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.history-sym{font-weight:600;font-size:15px;}
+.history-meta{font-size:12px;color:var(--text2);}
+.loading{text-align:center;padding:2rem;color:var(--text2);display:none;}
+.spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.disclaimer{background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--yellow);margin-bottom:1.5rem;line-height:1.6;}
+.error{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:8px;padding:12px 14px;color:var(--red);font-size:14px;display:none;margin-bottom:1rem;}
+footer{text-align:center;padding:2rem;color:var(--text2);font-size:13px;border-top:1px solid var(--border);margin-top:2rem;}
+@media(max-width:600px){.hero h1{font-size:22px;}.api-row{flex-direction:column;}.search-row{flex-direction:column;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">&#9888; Stock Market <span>Red Line</span></div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <div class="lang-toggle">
+      <button class="lang-btn active" onclick="setLang('tr')">TR</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="hero">
+    <h1 id="hero-title">Piyasa Sinyal Radar</h1>
+    <p id="hero-sub">BIST, ABD hisseleri ve kripto için AI destekli sinyal analizi</p>
+  </div>
+
+  <div class="disclaimer" id="disclaimer-text">
+    ⚠️ Bu araç yatırım tavsiyesi değildir. Piyasalar risk içerir, geçmiş performans geleceği garanti etmez. Her zaman kendi araştırmanı yap.
+  </div>
+
+  <div class="api-setup">
+    <div style="font-size:13px;color:var(--text2);margin-bottom:8px;" id="api-label">Anthropic API Key (console.anthropic.com'dan alabilirsin)</div>
+    <div class="api-row">
+      <input type="password" id="api-key-input" placeholder="sk-ant-..." />
+      <button class="btn btn-primary" onclick="saveKey()" id="save-key-btn">Kaydet</button>
+    </div>
+    <div class="api-saved" id="api-saved-msg">✓ API key kaydedildi, analiz yapabilirsin!</div>
+  </div>
+
+  <div class="search-card">
+    <div class="search-row">
+      <input type="text" id="symbol-input" placeholder="Sembol gir: THYAO, AAPL, BTC, ETH..." />
+      <select class="market-select" id="market-select">
+        <option value="auto">Otomatik</option>
+        <option value="BIST">BIST (Türkiye)</option>
+        <option value="US">ABD (NYSE/NASDAQ)</option>
+        <option value="Crypto">Kripto</option>
+      </select>
+      <button class="btn btn-primary" id="analyze-btn" onclick="analyze()">Analiz Et</button>
+    </div>
+    <div class="quick-btns">
+      <span style="font-size:12px;color:var(--text2);align-self:center;" id="quick-label">Hızlı:</span>
+      <button class="quick-btn" onclick="quickAnalyze('THYAO','BIST')">THYAO</button>
+      <button class="quick-btn" onclick="quickAnalyze('GARAN','BIST')">GARAN</button>
+      <button class="quick-btn" onclick="quickAnalyze('AAPL','US')">AAPL</button>
+      <button class="quick-btn" onclick="quickAnalyze('NVDA','US')">NVDA</button>
+      <button class="quick-btn" onclick="quickAnalyze('BTC','Crypto')">BTC</button>
+      <button class="quick-btn" onclick="quickAnalyze('ETH','Crypto')">ETH</button>
+    </div>
+  </div>
+
+  <div class="error" id="error-box"></div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div id="loading-text">Analiz yapılıyor...</div>
+  </div>
+
+  <div class="result-card" id="result-card">
+    <div class="result-header">
+      <div class="symbol-info">
+        <div class="symbol-badge" id="res-symbol">—</div>
+        <div class="market-tag" id="res-market">—</div>
+      </div>
+      <div class="signal-badge" id="res-signal">—</div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-label" id="lbl-sentiment">Haber Sentiment</div>
+        <div class="metric-val" id="res-sentiment">—</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label" id="lbl-technical">Teknik Görünüm</div>
+        <div class="metric-val" id="res-technical">—</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label" id="lbl-whale">Balina Aktivitesi</div>
+        <div class="metric-val" id="res-whale">—</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label" id="lbl-risk">Risk Skoru</div>
+        <div class="metric-val" id="res-risk">—</div>
+      </div>
+    </div>
+
+    <div class="risk-bar-wrap">
+      <div style="font-size:12px;color:var(--text2);" id="lbl-riskbar">Risk seviyesi</div>
+      <div class="risk-bar-bg">
+        <div class="risk-bar-fill" id="risk-bar" style="width:0%;background:var(--green);"></div>
+      </div>
+    </div>
+
+    <div class="analysis-section" style="margin-top:1rem;">
+      <div class="section-title" id="lbl-analysis">Detaylı Analiz</div>
+      <div class="analysis-text" id="res-analysis">—</div>
+    </div>
+
+    <div class="analysis-section" style="margin-top:1rem;">
+      <div class="section-title" id="lbl-strategy">Strateji Önerisi</div>
+      <div class="analysis-text" id="res-strategy">—</div>
+    </div>
+  </div>
+
+  <div class="history" id="history-section" style="display:none;">
+    <div class="section-title" id="lbl-history">Son Analizler</div>
+    <div id="history-list"></div>
+  </div>
+
+</div>
+
+<footer>
+  Stock Market Red Line &copy; 2026 &mdash; <span id="footer-text">Yatırım tavsiyesi değildir</span>
+</footer>
+
+<script>
+const T = {
+  tr: {
+    heroTitle: 'Piyasa Sinyal Radar',
+    heroSub: 'BIST, ABD hisseleri ve kripto için AI destekli sinyal analizi',
+    disclaimer: '⚠️ Bu araç yatırım tavsiyesi değildir. Piyasalar risk içerir, geçmiş performans geleceği garanti etmez. Her zaman kendi araştırmanı yap.',
+    apiLabel: 'Anthropic API Key (console.anthropic.com\'dan alabilirsin)',
+    saveBtn: 'Kaydet',
+    apiSaved: '✓ API key kaydedildi, analiz yapabilirsin!',
+    placeholder: 'Sembol gir: THYAO, AAPL, BTC, ETH...',
+    analyzeBtn: 'Analiz Et',
+    quickLabel: 'Hızlı:',
+    loadingText: 'AI analiz yapıyor...',
+    errorNoKey: 'Lütfen önce API key gir ve kaydet.',
+    errorNoSymbol: 'Lütfen bir sembol gir.',
+    lblSentiment: 'Haber Sentiment',
+    lblTechnical: 'Teknik Görünüm',
+    lblWhale: 'Balina Aktivitesi',
+    lblRisk: 'Risk Skoru',
+    lblRiskbar: 'Risk seviyesi',
+    lblAnalysis: 'Detaylı Analiz',
+    lblStrategy: 'Strateji Önerisi',
+    lblHistory: 'Son Analizler',
+    footerText: 'Yatırım tavsiyesi değildir',
+    signalBuy: '▲ ALIM SİNYALİ',
+    signalSell: '▼ SATIM SİNYALİ',
+    signalWait: '◆ BEKLE / İZLE',
+  },
+  en: {
+    heroTitle: 'Market Signal Radar',
+    heroSub: 'AI-powered signal analysis for BIST, US stocks and crypto',
+    disclaimer: '⚠️ This tool is not investment advice. Markets carry risk, past performance does not guarantee future results. Always do your own research.',
+    apiLabel: 'Anthropic API Key (get it from console.anthropic.com)',
+    saveBtn: 'Save',
+    apiSaved: '✓ API key saved, you can now analyze!',
+    placeholder: 'Enter symbol: THYAO, AAPL, BTC, ETH...',
+    analyzeBtn: 'Analyze',
+    quickLabel: 'Quick:',
+    loadingText: 'AI is analyzing...',
+    errorNoKey: 'Please enter and save your API key first.',
+    errorNoSymbol: 'Please enter a symbol.',
+    lblSentiment: 'News Sentiment',
+    lblTechnical: 'Technical Outlook',
+    lblWhale: 'Whale Activity',
+    lblRisk: 'Risk Score',
+    lblRiskbar: 'Risk level',
+    lblAnalysis: 'Detailed Analysis',
+    lblStrategy: 'Strategy Suggestion',
+    lblHistory: 'Recent Analyses',
+    footerText: 'Not investment advice',
+    signalBuy: '▲ BUY SIGNAL',
+    signalSell: '▼ SELL SIGNAL',
+    signalWait: '◆ WAIT / WATCH',
+  }
+};
+
+let lang = 'tr';
+let history = [];
+
+function setLang(l) {
+  lang = l;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.lang-btn[onclick="setLang('${l}')"]`).classList.add('active');
+  document.documentElement.lang = l;
+  const t = T[l];
+  document.getElementById('hero-title').textContent = t.heroTitle;
+  document.getElementById('hero-sub').textContent = t.heroSub;
+  document.getElementById('disclaimer-text').textContent = t.disclaimer;
+  document.getElementById('api-label').textContent = t.apiLabel;
+  document.getElementById('save-key-btn').textContent = t.saveBtn;
+  document.getElementById('api-saved-msg').textContent = t.apiSaved;
+  document.getElementById('symbol-input').placeholder = t.placeholder;
+  document.getElementById('analyze-btn').textContent = t.analyzeBtn;
+  document.getElementById('quick-label').textContent = t.quickLabel;
+  document.getElementById('loading-text').textContent = t.loadingText;
+  document.getElementById('lbl-sentiment').textContent = t.lblSentiment;
+  document.getElementById('lbl-technical').textContent = t.lblTechnical;
+  document.getElementById('lbl-whale').textContent = t.lblWhale;
+  document.getElementById('lbl-risk').textContent = t.lblRisk;
+  document.getElementById('lbl-riskbar').textContent = t.lblRiskbar;
+  document.getElementById('lbl-analysis').textContent = t.lblAnalysis;
+  document.getElementById('lbl-strategy').textContent = t.lblStrategy;
+  document.getElementById('lbl-history').textContent = t.lblHistory;
+  document.getElementById('footer-text').textContent = t.footerText;
+}
+
+function saveKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key) return;
+  sessionStorage.setItem('smrl_key', key);
+  document.getElementById('api-saved-msg').style.display = 'block';
+  document.getElementById('api-key-input').value = '••••••••••••••••••••';
+}
+
+function getKey() {
+  return sessionStorage.getItem('smrl_key');
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-box');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 5000);
+}
+
+function quickAnalyze(sym, market) {
+  document.getElementById('symbol-input').value = sym;
+  document.getElementById('market-select').value = market;
+  analyze();
+}
+
+async function analyze() {
+  const key = getKey();
+  const t = T[lang];
+  if (!key) { showError(t.errorNoKey); return; }
+
+  const symbol = document.getElementById('symbol-input').value.trim().toUpperCase();
+  const market = document.getElementById('market-select').value;
+  if (!symbol) { showError(t.errorNoSymbol); return; }
+
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('result-card').style.display = 'none';
+  document.getElementById('error-box').style.display = 'none';
+  document.getElementById('analyze-btn').disabled = true;
+
+  const marketLabel = market === 'auto' ? 'otomatik tespit' : market;
+
+  const prompt = lang === 'tr'
+    ? `Sen bir profesyonel piyasa analistisin. ${symbol} sembolü için (piyasa: ${marketLabel}) kapsamlı bir sinyal analizi yap.
+
+Şunları analiz et:
+1. HABER SENTİMENT: Bu hisse/kripto hakkında güncel haber akışı nasıl? Pozitif mi negatif mi?
+2. TEKNİK GÖRÜNÜM: RSI, MACD, hacim trendleri, destek/direnç seviyeleri nasıl olabilir?
+3. BALİNA/KURUMSAL AKTİVİTE: Büyük oyuncuların hareketi, insider işlemler, büyük pozisyon açılımları
+4. RİSK DEĞERLENDİRMESİ: 1-10 arası risk skoru (10 en yüksek risk)
+5. GENEL SİNYAL: ALIM / SATIM / BEKLE
+
+Yanıtını SADECE şu JSON formatında ver, başka hiçbir şey yazma:
+{
+  "signal": "BUY" veya "SELL" veya "WAIT",
+  "sentiment": "Pozitif" veya "Negatif" veya "Karışık",
+  "technical": "Güçlü" veya "Zayıf" veya "Nötr",
+  "whale": "Alım" veya "Satım" veya "Belirsiz",
+  "risk": 7,
+  "analysis": "Detaylı analiz metni buraya (3-4 cümle)",
+  "strategy": "Strateji önerisi buraya (2-3 cümle, stop-loss ve pozisyon büyüklüğü dahil)"
+}`
+    : `You are a professional market analyst. Perform a comprehensive signal analysis for the symbol ${symbol} (market: ${marketLabel}).
+
+Analyze:
+1. NEWS SENTIMENT: What is the current news flow for this stock/crypto? Positive or negative?
+2. TECHNICAL OUTLOOK: How might RSI, MACD, volume trends, support/resistance levels look?
+3. WHALE/INSTITUTIONAL ACTIVITY: Large player movements, insider trades, large position openings
+4. RISK ASSESSMENT: Risk score from 1-10 (10 = highest risk)
+5. OVERALL SIGNAL: BUY / SELL / WAIT
+
+Respond ONLY in this JSON format, nothing else:
+{
+  "signal": "BUY" or "SELL" or "WAIT",
+  "sentiment": "Positive" or "Negative" or "Mixed",
+  "technical": "Strong" or "Weak" or "Neutral",
+  "whale": "Buying" or "Selling" or "Unknown",
+  "risk": 7,
+  "analysis": "Detailed analysis text here (3-4 sentences)",
+  "strategy": "Strategy suggestion here (2-3 sentences, including stop-loss and position size)"
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error?.message || 'API hatası');
+    }
+
+    const data = await res.json();
+    const raw = data.content[0].text.trim();
+    const cleaned = raw.replace(/```json|```/g, '').trim();
+    const result = JSON.parse(cleaned);
+
+    renderResult(symbol, market === 'auto' ? 'Auto' : market, result);
+    addHistory(symbol, market, result);
+
+  } catch (e) {
+    showError('Hata: ' + e.message);
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('analyze-btn').disabled = false;
+  }
+}
+
+function renderResult(symbol, market, r) {
+  const t = T[lang];
+  document.getElementById('res-symbol').textContent = symbol;
+  document.getElementById('res-market').textContent = market;
+
+  const sigEl = document.getElementById('res-signal');
+  if (r.signal === 'BUY') {
+    sigEl.textContent = t.signalBuy;
+    sigEl.className = 'signal-badge signal-buy';
+  } else if (r.signal === 'SELL') {
+    sigEl.textContent = t.signalSell;
+    sigEl.className = 'signal-badge signal-sell';
+  } else {
+    sigEl.textContent = t.signalWait;
+    sigEl.className = 'signal-badge signal-wait';
+  }
+
+  const sentEl = document.getElementById('res-sentiment');
+  sentEl.textContent = r.sentiment;
+  sentEl.className = 'metric-val ' + (r.sentiment.includes('Poz') || r.sentiment === 'Positive' ? 'green' : r.sentiment.includes('Neg') ? 'red' : 'yellow');
+
+  const techEl = document.getElementById('res-technical');
+  techEl.textContent = r.technical;
+  techEl.className = 'metric-val ' + (r.technical === 'Güçlü' || r.technical === 'Strong' ? 'green' : r.technical === 'Zayıf' || r.technical === 'Weak' ? 'red' : 'yellow');
+
+  const whaleEl = document.getElementById('res-whale');
+  whaleEl.textContent = r.whale;
+  whaleEl.className = 'metric-val ' + (r.whale === 'Alım' || r.whale === 'Buying' ? 'green' : r.whale === 'Satım' || r.whale === 'Selling' ? 'red' : 'yellow');
+
+  const risk = parseInt(r.risk) || 5;
+  const riskEl = document.getElementById('res-risk');
+  riskEl.textContent = risk + '/10';
+  riskEl.className = 'metric-val ' + (risk <= 3 ? 'green' : risk <= 6 ? 'yellow' : 'red');
+
+  const bar = document.getElementById('risk-bar');
+  bar.style.width = (risk * 10) + '%';
+  bar.style.background = risk <= 3 ? 'var(--green)' : risk <= 6 ? 'var(--yellow)' : 'var(--red)';
+
+  document.getElementById('res-analysis').textContent = r.analysis;
+  document.getElementById('res-strategy').textContent = r.strategy;
+  document.getElementById('result-card').style.display = 'block';
+}
+
+function addHistory(symbol, market, r) {
+  history.unshift({ symbol, market, signal: r.signal, risk: r.risk, time: new Date().toLocaleTimeString() });
+  if (history.length > 5) history.pop();
+  renderHistory();
+}
+
+function renderHistory() {
+  const t = T[lang];
+  const section = document.getElementById('history-section');
+  const list = document.getElementById('history-list');
+  section.style.display = 'block';
+  list.innerHTML = history.map(h => {
+    const cls = h.signal === 'BUY' ? 'signal-buy' : h.signal === 'SELL' ? 'signal-sell' : 'signal-wait';
+    const lbl = h.signal === 'BUY' ? (lang === 'tr' ? 'ALIM' : 'BUY') : h.signal === 'SELL' ? (lang === 'tr' ? 'SATIM' : 'SELL') : (lang === 'tr' ? 'BEKLE' : 'WAIT');
+    return `<div class="history-item">
+      <div>
+        <span class="history-sym">${h.symbol}</span>
+        <span class="market-tag" style="margin-left:8px;">${h.market}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="signal-badge ${cls}" style="font-size:11px;padding:3px 10px;">${lbl}</span>
+        <span class="history-meta">${h.time}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('symbol-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') analyze();
+});
+</script>
+</body>
+</html>
